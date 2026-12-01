@@ -1,0 +1,609 @@
+@import 'tailwindcss';
+
+/* فونت‌های محلی — بدون نیاز به اینترنت (آفلاین + اپ موبایل) */
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('../assets/fonts/Vazirmatn-Light.woff2') format('woff2');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('../assets/fonts/Vazirmatn-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('../assets/fonts/Vazirmatn-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('../assets/fonts/Vazirmatn-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Vazirmatn';
+  src: url('../assets/fonts/Vazirmatn-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('../assets/fonts/Inter-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('../assets/fonts/Inter-500.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('../assets/fonts/Inter-600.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ============================================================
+   دیزاین‌سیستم SAZORA v2 — مدرن، لوکس، حرفه‌ای
+   پالت رنگی: طلایی/کرم/سرمه‌ای با تأثیر لوکس
+   ============================================================ */
+
+:root {
+  /* پایه رنگ‌ها — حالت روشن */
+  --b-bg: #FBF9F6;
+  --b-surface: #FFFFFF;
+  --b-surface-2: #F5F1EB;
+  --b-surface-3: #EDE7DD;
+  --b-text: #1C1C22;
+  --b-muted: #5C5C66;
+  --b-faint: #8A8A94;
+  --b-border: #E5DFD5;
+
+  /* رنگ تاکیدی — طلایی لوکس */
+  --b-accent: #B8945A;
+  --b-accent-hover: #A6844C;
+  --b-accent-soft: #F5EDE0;
+  --b-accent-contrast: #FFFFFF;
+
+  /* رنگ‌های وضعیت */
+  --b-red: #B93A3A;
+  --b-orange: #B85A38;
+  --b-blue: #3B6FA8;
+  --b-green: #3D8B6E;
+  --b-amber: #C78D3A;
+  --b-gray: #8A8A94;
+
+  /* سایه‌ها — دقیق و ظریف */
+  --b-shadow-sm: 0 1px 3px rgba(28, 28, 34, 0.04), 0 1px 2px rgba(28, 28, 34, 0.03);
+  --b-shadow-lg: 0 12px 40px rgba(28, 28, 34, 0.08);
+  --b-shadow-float: 0 24px 60px rgba(28, 28, 34, 0.12);
+
+  /* گردی گوشه‌ها */
+  --b-radius-sm: 10px;
+  --b-radius: 14px;
+  --b-radius-lg: 20px;
+  --b-radius-xl: 28px;
+  --b-radius-card: 20px;
+
+  /* فاصله‌گذاری */
+  --b-space-xs: 4px;
+  --b-space-sm: 8px;
+  --b-space-md: 16px;
+  --b-space-lg: 24px;
+  --b-space-xl: 32px;
+  --b-space-2xl: 48px;
+
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  /* کافه‌ای تیره + طلایی — هم‌خانواده با حالت روشن */
+  --b-bg: #121010;
+  --b-surface: #1B1815;
+  --b-surface-2: #25211D;
+  --b-surface-3: #302B26;
+  --b-text: #F0EDE8;
+  --b-muted: #A8A29A;
+  --b-faint: #7A746C;
+  --b-border: #332E28;
+
+  --b-accent: #D4B47C;
+  --b-accent-hover: #C9A96E;
+  --b-accent-soft: rgba(212, 180, 124, 0.12);
+
+  --b-red: #D66;
+  --b-orange: #E07B5A;
+  --b-blue: #6B9BD4;
+  --b-green: #6BAE8F;
+  --b-amber: #D4A86B;
+  --b-gray: #6E6E78;
+
+  --b-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --b-shadow-lg: 0 12px 40px rgba(0, 0, 0, 0.4);
+  --b-shadow-float: 0 24px 60px rgba(0, 0, 0, 0.5);
+
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--b-bg);
+  --color-surface: var(--b-surface);
+  --color-surface-2: var(--b-surface-2);
+  --color-surface-3: var(--b-surface-3);
+  --color-ink: var(--b-text);
+  --color-muted: var(--b-muted);
+  --color-faint: var(--b-faint);
+  --color-line: var(--b-border);
+  --color-accent: var(--b-accent);
+  --color-accent-hover: var(--b-accent-hover);
+  --color-accent-soft: var(--b-accent-soft);
+  --color-accent-contrast: var(--b-accent-contrast);
+  --color-danger: var(--b-red);
+  --color-warn: var(--b-orange);
+  --color-info: var(--b-blue);
+  --color-success: var(--b-green);
+  --color-amber: var(--b-amber);
+  --color-gray: var(--b-gray);
+
+  --font-sans: 'Vazirmatn', 'Inter', system-ui, sans-serif;
+  --font-mono: 'Inter', ui-monospace, monospace;
+
+  --shadow-card: var(--b-shadow-sm);
+  --shadow-float: var(--b-shadow-lg);
+  --shadow-fab: var(--b-shadow-float);
+  --radius-card: var(--b-radius);
+  --radius-lg: var(--b-radius-lg);
+  --radius-xl: var(--b-radius-xl);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--b-bg);
+  color: var(--b-text);
+  font-family: 'Vazirmatn', 'Inter', system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+::selection {
+  background: var(--b-accent);
+  color: var(--b-accent-contrast);
+}
+
+/* ---------- اسکرول‌بار سفارشی ---------- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--b-border) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--b-border);
+  border-radius: 20px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--b-faint);
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ---------- کلاس‌های مشترک ---------- */
+@layer components {
+  .card {
+    background: var(--b-surface);
+    border: 1px solid var(--b-border);
+    border-radius: var(--b-radius-card);
+    box-shadow: var(--b-shadow-sm);
+    transition: box-shadow 0.25s ease, transform 0.25s ease, border-color 0.25s ease;
+  }
+  .card:hover {
+    box-shadow: var(--b-shadow-lg);
+    border-color: color-mix(in srgb, var(--b-accent) 20%, var(--b-border));
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px solid var(--b-border);
+    background: var(--b-surface);
+    color: var(--b-text);
+    border-radius: var(--b-radius-sm);
+    padding: 10px 18px;
+    font-size: 13.5px;
+    font-weight: 500;
+    font-family: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .btn:hover {
+    background: var(--b-surface-2);
+    border-color: var(--b-faint);
+    transform: translateY(-1px);
+  }
+  .btn:active {
+    transform: translateY(0) scale(0.98);
+  }
+  .btn-primary {
+    background: var(--b-accent);
+    border-color: var(--b-accent);
+    color: var(--b-accent-contrast);
+    font-weight: 600;
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--b-accent) 20%, transparent);
+  }
+  .btn-primary:hover {
+    background: var(--b-accent-hover);
+    border-color: var(--b-accent-hover);
+    box-shadow: 0 4px 14px color-mix(in srgb, var(--b-accent) 30%, transparent);
+  }
+  .btn-ghost {
+    background: transparent;
+    border-color: transparent;
+    color: var(--b-muted);
+  }
+  .btn-ghost:hover {
+    background: var(--b-surface-2);
+    color: var(--b-text);
+  }
+  .btn-danger {
+    color: var(--b-red);
+    border-color: color-mix(in srgb, var(--b-red) 20%, transparent);
+  }
+  .btn-danger:hover {
+    background: color-mix(in srgb, var(--b-red) 8%, transparent);
+    border-color: var(--b-red);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    line-height: 18px;
+    border-radius: 20px;
+    padding: 2px 10px;
+    border: 1px solid var(--b-border);
+    background: var(--b-surface);
+    color: var(--b-muted);
+    white-space: nowrap;
+    font-weight: 500;
+  }
+  .chip-accent {
+    color: var(--b-accent);
+    background: var(--b-accent-soft);
+    border-color: color-mix(in srgb, var(--b-accent) 20%, transparent);
+  }
+  .chip-danger {
+    color: var(--b-red);
+    background: color-mix(in srgb, var(--b-red) 7%, transparent);
+    border-color: color-mix(in srgb, var(--b-red) 25%, transparent);
+    font-weight: 600;
+  }
+  .chip-warn {
+    color: var(--b-orange);
+    background: color-mix(in srgb, var(--b-orange) 7%, transparent);
+    border-color: color-mix(in srgb, var(--b-orange) 25%, transparent);
+    font-weight: 600;
+  }
+  .chip-info {
+    color: var(--b-blue);
+    background: color-mix(in srgb, var(--b-blue) 7%, transparent);
+    border-color: color-mix(in srgb, var(--b-blue) 25%, transparent);
+    font-weight: 600;
+  }
+  .chip-success {
+    color: var(--b-green);
+    background: color-mix(in srgb, var(--b-green) 7%, transparent);
+    border-color: color-mix(in srgb, var(--b-green) 25%, transparent);
+    font-weight: 600;
+  }
+
+  .bar {
+    height: 6px;
+    border-radius: 20px;
+    background: var(--b-surface-3);
+    overflow: hidden;
+  }
+  .bar > i {
+    display: block;
+    height: 100%;
+    background: var(--b-accent);
+    border-radius: 20px;
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .field {
+    width: 100%;
+    background: var(--b-surface);
+    border: 1px solid var(--b-border);
+    border-radius: var(--b-radius-sm);
+    padding: 10px 14px;
+    font-size: 13.5px;
+    font-family: inherit;
+    color: var(--b-text);
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .field::placeholder {
+    color: var(--b-faint);
+  }
+  .field:focus {
+    border-color: var(--b-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--b-accent) 12%, transparent);
+  }
+
+  .nav-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: var(--b-radius-sm);
+    border: 0;
+    background: transparent;
+    color: var(--b-text);
+    font-size: 13.5px;
+    font-weight: 500;
+    font-family: inherit;
+    text-align: start;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+  .nav-item:hover {
+    background: var(--b-surface-2);
+    color: var(--b-text);
+  }
+  .nav-item.active {
+    background: var(--b-accent-soft);
+    color: var(--b-accent);
+    font-weight: 700;
+  }
+  .nav-item.active::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: 0;
+    top: 9px;
+    bottom: 9px;
+    width: 3px;
+    border-radius: 3px;
+    background: var(--b-accent);
+  }
+
+  /* چیپ فیلتر افقی — همه / در حال اجرا / تحویل‌شده */
+  .filter-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: 999px;
+    border: 1px solid var(--b-border);
+    background: var(--b-surface);
+    color: var(--b-muted);
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+  }
+  .filter-chip[data-active='true'] {
+    color: var(--b-accent);
+    background: var(--b-accent-soft);
+    border-color: color-mix(in srgb, var(--b-accent) 30%, transparent);
+    font-weight: 600;
+  }
+}
+
+/* نوار اسکرول نامرئی برای ردیف‌های افقی */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* موبایل: هدف لمس حداقل ۴۸ پیکسل برای دکمه‌ها و ورودی‌ها */
+@media (max-width: 1023px) {
+  .btn {
+    min-height: 48px;
+  }
+  .field {
+    min-height: 48px;
+  }
+}
+
+/* ---------- انیمیشن‌ها ---------- */
+@keyframes b-fade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.b-view {
+  animation: b-fade 0.25s ease;
+}
+
+@keyframes b-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.b-pop {
+  animation: b-pop 0.2s ease;
+}
+
+@keyframes b-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.b-slide-up {
+  animation: b-slide-up 0.3s ease;
+}
+
+/* کشوی منوی موبایل — از لبهٔ راست (start در RTL) وارد می‌شود */
+@keyframes b-drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+.b-drawer-in {
+  animation: b-drawer-in 0.26s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@keyframes b-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ============================================================
+   موبایل — حاشیه امن (نوتچ/گوشه‌ها)، ارتفاع پویا و کیبورد
+   ============================================================ */
+html {
+  background: var(--b-bg);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+@supports (height: 100dvh) {
+  html,
+  body,
+  #root {
+    height: 100dvh;
+  }
+}
+
+/* فقط گوشه‌های افقی — بالا/پایین را نوار بالا و ناوبری پایین مدیریت می‌کنند */
+#root {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+body {
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+* {
+  -webkit-overflow-scrolling: touch;
+}
+
+.mobile-bottom-nav {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  transition: transform 0.22s ease, opacity 0.18s ease;
+}
+
+/* کیبورد باز — ناوبری پایین کنار می‌رود تا جای محتوا باز شود */
+body.keyboard-open .mobile-bottom-nav {
+  transform: translateY(130%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.page-spinner {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2.5px solid var(--b-border);
+  border-top-color: var(--b-accent);
+  animation: b-spin 0.8s linear infinite;
+}
+
+@keyframes b-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* مودال‌های دسکتاپ روی گوشی به «برگهٔ پایین» تبدیل می‌شوند */
+@media (max-width: 639px) {
+  .sheet-mobile {
+    position: fixed !important;
+    inset-inline: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    max-height: 88dvh !important;
+    border-radius: 20px 20px 0 0 !important;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom)) !important;
+    animation: b-slide-up 0.25s ease !important;
+  }
+}
+
+/* دکمه‌هایی که در دسکتاپ با هاور ظاهر می‌شوند، روی لمس همیشه دیده شوند */
+@media (hover: none) {
+  .touch-visible {
+    opacity: 1 !important;
+  }
+}
+
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">سازورا</string>
+    <string name="title_activity_main">سازورا</string>
+    <string name="package_name">ir.sazora.app</string>
+    <string name="custom_url_scheme">ir.sazora.app</string>
+</resources>
