@@ -420,6 +420,11 @@ function markCloudNow(): void {
   notify()
 }
 
+/** ثبت زمان آخرین همگام‌سازی؛ هم برای آپلود و هم برای اعمال تغییرات ابری */
+export function markCloudSynced(): void {
+  markCloudNow()
+}
+
 /** فهرست بکاپ‌های ZIP این حساب (جدیدترین اول) */
 export async function listCloudBackups(userId: string, token: string): Promise<CloudBackupItem[]> {
   const folder = `${userId}/`
@@ -489,8 +494,9 @@ export async function inspectLatestBackup(
   userId: string,
   token: string,
   passphrase?: string,
+  preloaded?: CloudBackupItem[],
 ): Promise<{ item: CloudBackupItem; metadata: BackupMetadata; counts: Record<string, number>; total: number; payload: unknown } | null> {
-  const list = await listCloudBackups(userId, token)
+  const list = preloaded ?? (await listCloudBackups(userId, token))
   if (!list.length) return null
 
   const keyRec = await ensureKeyRecord(userId, token, false)

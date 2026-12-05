@@ -482,6 +482,8 @@ export const en: Translations = {
       'Delete this investment transaction? Its linked asset will also be removed from the portfolio.',
     investConversionBlocked:
       'Investment transactions cannot be converted to regular transactions; delete and re-enter it to make changes.',
+    transferNegative:
+      'The balance of fund "{{name}}" is less than the transfer amount (balance: {{amount}}). Record the transfer anyway?',
     export: 'Export',
   },
   sms: {

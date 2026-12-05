@@ -87,6 +87,7 @@ const TX_TYPE: Record<string, string> = {
   expense: 'پرداختی',
   invest: 'سرمایه‌گذاری',
   withdraw: 'برداشت',
+  transfer: 'انتقال',
 }
 const RATE_UNIT: Record<string, string> = {
   m2: 'مترمربع',

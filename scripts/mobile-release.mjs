@@ -53,6 +53,8 @@ const apkSource = backupOnly ? (existsSync(versionedApk) ? versionedApk : builtA
 if (!existsSync(apkSource)) throw new Error(`APK not found: ${apkSource}`)
 copyFileSync(apkSource, versionedApk)
 mkdirSync(backupDir, { recursive: true })
+// آخرین نسخه نصبی مستقیم در پوشه خروجی هم قرار می‌گیرد
+copyFileSync(apkSource, join(backupDir, apkName))
 
 const excludedRootDirs = new Set(['.git', 'node_modules'])
 const excludedDirs = new Set(['.gradle', 'build', '.idea', '.cxx', '.externalNativeBuild', 'capacitor-cordova-android-plugins'])

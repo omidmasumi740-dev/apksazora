@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import Dexie, { type ObservabilitySet } from 'dexie'
 import { useAuth } from '../auth/AuthProvider'
-import { db, mergeAll } from '../db/schema'
+import { db, mergeAll, replaceTablesFromPayload } from '../db/schema'
 import i18n from '../i18n'
 import { toast } from '../ui/toast'
 import { applyBackupProfile, PROFILE_EVENT } from './profile'
@@ -9,9 +9,12 @@ import {
   CloudError,
   backupToCloud,
   inspectLatestBackup,
+  listCloudBackups,
+  markCloudSynced,
   pruneOldestAny,
   pruneOwnBackups,
 } from './cloudBackup'
+import { SUPABASE_URL } from './supabase'
 import {
   markSyncDirty,
   readSyncDirtyKeys,
@@ -141,6 +144,40 @@ function notifyNeedKey(): void {
   toast(i18n.t('settings.cloudAutoNeedKey'))
 }
 
+/* دسترسی واقعی به اینترنت؛ navigator.onLine می‌تواند با وای‌فای بدون اینترنت true باشد. */
+let netState = { at: 0, ok: false }
+async function ensureInternet(force = false): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false
+  if (!force && Date.now() - netState.at < 10_000) return netState.ok
+  const ctrl = new AbortController()
+  const timer = window.setTimeout(() => ctrl.abort(), 5000)
+  let ok = false
+  try {
+    // no-cors: هر پاسخ شبکه‌ای یعنی اینترنت هست؛ CORS مانع تشخیص نمی‌شود
+    await fetch(`${SUPABASE_URL}/auth/v1/health`, {
+      mode: 'no-cors',
+      cache: 'no-store',
+      signal: ctrl.signal,
+    })
+    ok = true
+  } catch {
+    ok = false
+  } finally {
+    window.clearTimeout(timer)
+  }
+  netState = { at: Date.now(), ok }
+  return ok
+}
+
+let retryTimer: number | undefined
+function scheduleRetry(session: Session): void {
+  window.clearTimeout(retryTimer)
+  retryTimer = window.setTimeout(() => {
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return
+    void syncNow(session, true)
+  }, 45_000)
+}
+
 async function uploadNow(
   session: Session,
   token: string,
@@ -187,7 +224,11 @@ async function uploadNow(
   }
 }
 
-/** ابتدا ابر ادغام می‌شود؛ رکوردهای تغییرکردهٔ محلی با نسخهٔ ابری بازنویسی نمی‌شوند. */
+/**
+ * ابتدا اینترنت و سپس تغییرات ابر بررسی می‌شود.
+ * اگر تغییری محلی در انتظار ارسال نباشد، ابر مرجع است و جایگزینی کامل انجام می‌شود
+ * (حذف‌ها هم به موبایل منتقل می‌شوند)؛ با تغییر محلی، ادغام محافظه‌کارانه انجام می‌شود.
+ */
 export async function syncNow(session: Session | null, force = false): Promise<void> {
   if (!session || running) return
   const now = Date.now()
@@ -200,32 +241,45 @@ export async function syncNow(session: Session | null, force = false): Promise<v
   try {
     const token = await session.getToken()
     if (!token) return
-    if (!navigator.onLine) {
+    if (!(await ensureInternet(force))) {
       notifyOffline()
+      scheduleRetry(session)
       return
     }
+    window.clearTimeout(retryTimer)
 
     try {
-      const latest = await inspectLatestBackup(session.uid, token)
-      cloudEmpty = !latest
-      if (latest) {
+      const list = await listCloudBackups(session.uid, token)
+      const top = list[0] ?? null
+      cloudEmpty = !top
+      if (top) {
         const seen = seenCloudStamp(session.uid)
-        if (latest.item.stamp !== seen) {
-          const dirty = syncDirtyVersion(session.uid) > 0
-          const preserveKeys = dirty ? readSyncDirtyKeys(session.uid) : undefined
-          const overwrite = !seen || latest.item.stamp > seen
-          applyingCloud = true
-          try {
-            await mergeAll(latest.payload, {
-              overwrite,
-              preserveKeys,
-            })
-            if (overwrite && !preserveKeys?.profile?.all) {
-              applyBackupProfile((latest.payload as { profile?: unknown }).profile)
+        if (top.stamp !== seen) {
+          const latest = await inspectLatestBackup(session.uid, token, undefined, list)
+          if (latest) {
+            const dirty = syncDirtyVersion(session.uid) > 0
+            const preserveKeys = dirty ? readSyncDirtyKeys(session.uid) : undefined
+            const newer = !!seen && latest.item.stamp > seen
+            applyingCloud = true
+            try {
+              if (!dirty && newer) {
+                /* نسخهٔ فعال تغییر محلی ندارد؛ آخرین وضعیت ابر دقیقاً اعمال می‌شود */
+                await replaceTablesFromPayload(latest.payload)
+                applyBackupProfile((latest.payload as { profile?: unknown }).profile)
+              } else {
+                await mergeAll(latest.payload, {
+                  overwrite: !seen || newer,
+                  preserveKeys,
+                })
+                if ((!seen || newer) && !preserveKeys?.profile?.all) {
+                  applyBackupProfile((latest.payload as { profile?: unknown }).profile)
+                }
+              }
+              setSeenCloudStamp(latest.item.stamp, session.uid)
+              markCloudSynced()
+            } finally {
+              applyingCloud = false
             }
-            setSeenCloudStamp(latest.item.stamp, session.uid)
-          } finally {
-            applyingCloud = false
           }
         }
       }
@@ -233,6 +287,7 @@ export async function syncNow(session: Session | null, force = false): Promise<v
       if (err instanceof CloudError) {
         if (err.code === 'offline' || err.code === 'timeout') {
           notifyOffline()
+          scheduleRetry(session)
           return
         }
         if (err.code === 'need_key' || err.code === 'wrong_key' || err.code === 'bad_key') {
@@ -251,7 +306,10 @@ export async function syncNow(session: Session | null, force = false): Promise<v
 
     if (cloudEmpty || syncDirtyVersion(session.uid) > 0) {
       const up = await uploadNow(session, token)
-      if (up !== 'ok') return
+      if (up !== 'ok') {
+        if (up === 'offline') scheduleRetry(session)
+        return
+      }
     }
   } finally {
     if (running === session.uid) running = null
@@ -282,7 +340,7 @@ export function useCloudAutoBackup(): void {
       try {
         const { App } = await import('@capacitor/app')
         const handle = await App.addListener('appStateChange', ({ isActive }) => {
-          if (isActive) void syncNow(session)
+          if (isActive) void syncNow(session, true)
         })
         if (disposed) void handle.remove()
         else appListener = handle
@@ -294,6 +352,7 @@ export function useCloudAutoBackup(): void {
     return () => {
       disposed = true
       window.clearInterval(timer)
+      window.clearTimeout(retryTimer)
       window.removeEventListener('online', onOnline)
       document.removeEventListener('visibilitychange', onVisible)
       void appListener?.remove()

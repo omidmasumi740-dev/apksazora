@@ -499,6 +499,18 @@ export async function exportAll() {
   }
 }
 
+/**
+ * صندوق پیش‌فرض برای تراکنش‌هایی که از صفحهٔ مالی ثبت نمی‌شوند
+ * (پیامک بانکی، ثبت سریع، دفتر پروژه، دستمزد…)
+ */
+export async function defaultFundId(): Promise<number | undefined> {
+  try {
+    return (await db.funds.orderBy('createdAt').first())?.id
+  } catch {
+    return undefined
+  }
+}
+
 export interface MergeStats {
   added: number
   updated: number

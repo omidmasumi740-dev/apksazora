@@ -117,6 +117,7 @@ export async function syncCategoriesFromData() {
     const expense = new Set<string>()
 
     const push = (type: string, category: string | undefined) => {
+      if (type === 'transfer') return
       const c = (category ?? '').trim()
       if (!c) return
       if (type === 'income' || type === 'withdraw') income.add(c)

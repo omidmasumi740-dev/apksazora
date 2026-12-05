@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, type SmsMessage } from '../../db/schema'
+import { db, defaultFundId, type SmsMessage } from '../../db/schema'
 import { SubPage } from './parts'
 import { Field, NumberInput, TextInput } from '../../ui/components'
 import { toast } from '../../ui/toast'
@@ -228,6 +228,7 @@ export default function BankSmsPage() {
       category: 'سایر',
       amount: p.amount ?? 0,
       date: p.date,
+      fundId: await defaultFundId(),
       note,
       source: 'sms',
       smsId: hash,
@@ -284,6 +285,7 @@ export default function BankSmsPage() {
         category: d.category,
         amount: Math.round(amt),
         date: d.date,
+        fundId: await defaultFundId(),
         note,
         source: 'sms',
         smsId: s.hash,

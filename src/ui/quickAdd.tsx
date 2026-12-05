@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, type Priority, type Transaction } from '../db/schema'
+import { db, defaultFundId, type Priority, type Transaction } from '../db/schema'
 import { addDays, todayJalali } from '../lib/jalali'
 import { faDigits, groupDigits } from '../lib/format'
 import { groupOfType } from '../lib/categories'
@@ -321,6 +321,7 @@ function TxForm({ formId, onSaved }: { formId: string; onSaved: () => void }) {
       category: category.trim(),
       amount,
       date: date.trim() || today,
+      fundId: await defaultFundId(),
       note: note.trim() || undefined,
       createdAt: Date.now(),
     })
