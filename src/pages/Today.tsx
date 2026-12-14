@@ -13,6 +13,7 @@ import {
   addDays,
   monthDays,
   startOfMonth,
+  startOfWeek,
   addMonths,
   weekdayOf,
   FA_MONTHS,
@@ -131,7 +132,14 @@ export default function TodayPage() {
   const projects = useLiveQuery(() => db.projects.toArray(), [], [])
   const projectName = (id?: number | null) => projects.find((p) => p.id === id)?.name
 
-  const markedDays = new Set(roots.filter((x) => x.dueDate).map((x) => x.dueDate!))
+  /* نقطهٔ نوار هفته: سررسید کارهای باز + تاریخ انجام کارهای انجام‌شده */
+  const markedDays = new Set(
+    roots
+      .map((x) =>
+        x.status === 'done' ? (x.completedAt ? toJalali(new Date(x.completedAt)) : null) : x.dueDate,
+      )
+      .filter((d): d is string => !!d),
+  )
 
   async function addTask(e: FormEvent) {
     e.preventDefault()
@@ -465,11 +473,11 @@ export default function TodayPage() {
         </div>
       </BottomSheet>
 
-      {/* نمای ماه — همان تقویم قبلی داخل برگه */}
+      {/* تقویم تسک‌ها — هفته/ماه، شامل کارهای انجام‌شده */}
       <BottomSheet
         open={monthOpen}
         onClose={() => setMonthOpen(false)}
-        title={t('today.monthSheet')}
+        title="📅 تقویم تسک‌ها"
       >
         <MonthGrid tasks={tasks} today={today} />
       </BottomSheet>
@@ -486,88 +494,156 @@ function HelpRow({ tone, label, text }: { tone: string; label: string; text: str
   )
 }
 
-/* ---------- تقویم ماه آینده (داخل برگه) ---------- */
+/* ---------- تقویم تسک‌ها (هفته/ماه) — شامل کارهای انجام‌شده ---------- */
 const CAL_PRIO_COLOR = ['var(--b-red)', 'var(--b-orange)', 'var(--b-accent)', 'var(--b-muted)'] as const
 
 function MonthGrid({ tasks, today }: { tasks: Task[]; today: string }) {
+  const [mode, setMode] = useState<'week' | 'month'>('week')
   const [cursor, setCursor] = useState(today)
 
-  const future = tasks.filter((x) => !x.parentId && x.status !== 'done' && x.dueDate && x.dueDate > today)
+  /* کار انجام‌شده روی «تاریخ انجام» و بقیه روی «سررسید» قرار می‌گیرد */
   const byDate = new Map<string, Task[]>()
-  for (const x of future) {
-    const k = x.dueDate!
-    if (!byDate.has(k)) byDate.set(k, [])
-    byDate.get(k)!.push(x)
+  const put = (date: string | null | undefined, x: Task) => {
+    if (!date) return
+    if (!byDate.has(date)) byDate.set(date, [])
+    byDate.get(date)!.push(x)
   }
-  for (const list of byDate.values()) list.sort((a, b) => a.priority - b.priority)
+  for (const x of tasks) {
+    if (x.parentId) continue
+    if (x.status === 'done') put(x.completedAt ? toJalali(new Date(x.completedAt)) : x.dueDate, x)
+    else if (x.dueDate) put(x.dueDate, x)
+  }
+  for (const list of byDate.values())
+    list.sort((a, b) => (a.status === 'done' ? 1 : 0) - (b.status === 'done' ? 1 : 0) || a.priority - b.priority)
 
   const chip = (x: Task) => (
     <span
       key={x.id}
-      className="flex items-center gap-1 truncate rounded-md border border-line bg-surface-2 px-1.5 py-1 text-[11px] leading-tight"
-      title={x.title}
+      className={`flex items-center gap-1 truncate rounded-md border border-line bg-surface-2 px-1.5 py-1 text-[11px] leading-tight ${
+        x.status === 'done' ? 'text-faint line-through' : ''
+      }`}
+      title={`${x.title}${x.status === 'done' ? ' ✓ انجام‌شده' : ''}`}
     >
-      <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: CAL_PRIO_COLOR[x.priority] }} />
+      <span
+        className="h-1.5 w-1.5 shrink-0 rounded-full"
+        style={{ background: x.status === 'done' ? 'var(--b-green)' : CAL_PRIO_COLOR[x.priority] }}
+      />
       <span className="truncate">{x.title}</span>
     </span>
   )
 
   const [cy, cm] = cursor.split('-').map(Number)
+  const weekStart = startOfWeek(cursor)
+  const weekList = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
+  const monthList = monthDays(cursor)
+  const shownCount = (mode === 'week' ? weekList : monthList).reduce(
+    (n, d) => n + (byDate.get(d)?.length ?? 0),
+    0,
+  )
+  const nav = (dir: -1 | 1) => setCursor(mode === 'week' ? addDays(cursor, dir * 7) : addMonths(cursor, dir))
 
   return (
     <div className="pb-2">
-      <div className="mb-2 flex items-center justify-between">
-        <button className="btn btn-ghost !px-2 !py-1 text-[13px]" onClick={() => setCursor(addMonths(cursor, -1))}>
+      <div className="mb-2 flex items-center justify-between gap-1">
+        <button className="btn btn-ghost !px-2 !py-1 text-[13px]" onClick={() => nav(-1)} title="قبلی">
           ›
         </button>
-        <span className="text-[14px] font-semibold">
-          {FA_MONTHS[cm! - 1]} {faDigits(cy!)}
-        </span>
-        <button className="btn btn-ghost !px-2 !py-1 text-[13px]" onClick={() => setCursor(addMonths(cursor, 1))}>
+        <div className="min-w-0 flex-1 text-center">
+          <div className="text-[13.5px] font-semibold">
+            {mode === 'month'
+              ? `${FA_MONTHS[cm! - 1]} ${faDigits(cy!)}`
+              : `${faDigits(formatJalali(weekStart, false))} تا ${faDigits(formatJalali(weekList[6]!, false))}`}
+          </div>
+          <div className="text-[11px] text-faint">{faDigits(shownCount)} مورد</div>
+        </div>
+        <button className="btn btn-ghost !px-2 !py-1 text-[13px]" onClick={() => nav(1)} title="بعدی">
           ‹
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-line">
-        <div className="grid grid-cols-7 border-b border-line bg-surface-2">
-          {['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'].map((d) => (
-            <div key={d} className="py-1.5 text-center text-[11.5px] font-semibold text-muted">
-              {d}
-            </div>
-          ))}
-        </div>
-        <div className="grid grid-cols-7">
-          {Array.from({ length: monthLeadingBlanks(cursor) }).map((_, i) => (
-            <div key={`e${i}`} className="min-h-[86px] border-b border-e border-line bg-surface-2/40" />
-          ))}
-          {monthDays(cursor).map((d) => {
+      <div className="mb-2 flex items-center justify-center gap-1.5">
+        <button
+          className={`btn !py-1 !px-3 text-[12px] ${mode === 'week' ? 'btn-primary' : ''}`}
+          onClick={() => setMode('week')}
+        >
+          هفته
+        </button>
+        <button
+          className={`btn !py-1 !px-3 text-[12px] ${mode === 'month' ? 'btn-primary' : ''}`}
+          onClick={() => setMode('month')}
+        >
+          ماه
+        </button>
+        <button className="btn btn-ghost !py-1 !px-2 text-[11.5px]" onClick={() => setCursor(today)}>
+          امروز
+        </button>
+      </div>
+
+      {mode === 'week' ? (
+        <div className="overflow-hidden rounded-xl border border-line">
+          {weekList.map((d) => {
             const list = byDate.get(d) ?? []
             const isToday = d === today
-            const past = d < today
             return (
               <div
                 key={d}
-                className={`min-h-[86px] border-b border-e border-line p-1 ${past ? 'opacity-45' : ''} ${
+                className={`border-b border-line p-2 last:border-0 ${
                   isToday ? 'bg-[color:var(--b-accent-soft)]' : ''
                 }`}
               >
-                <div
-                  className="mb-1 text-[11px] tabular-nums text-muted"
-                  style={isToday ? { color: 'var(--b-accent)', fontWeight: 700 } : undefined}
-                >
-                  {faDigits(Number(d.split('-')[2]))}
+                <div className="mb-1 flex items-center gap-2 text-[11.5px] font-semibold">
+                  <span className="w-14 shrink-0">{weekdayOf(d)}</span>
+                  <span className="font-normal tabular-nums text-faint">{faDigits(formatJalali(d, false))}</span>
                 </div>
                 <div className="flex flex-col gap-1">
-                  {list.slice(0, 3).map(chip)}
-                  {list.length > 3 && (
-                    <span className="text-[10px] text-faint">+{faDigits(list.length - 3)}</span>
-                  )}
+                  {list.map(chip)}
+                  {list.length === 0 && <span className="text-[10.5px] text-faint">—</span>}
                 </div>
               </div>
             )
           })}
         </div>
-      </div>
+      ) : (
+        <div className="overflow-hidden rounded-xl border border-line">
+          <div className="grid grid-cols-7 border-b border-line bg-surface-2">
+            {['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج'].map((d) => (
+              <div key={d} className="py-1.5 text-center text-[11.5px] font-semibold text-muted">
+                {d}
+              </div>
+            ))}
+          </div>
+          <div className="grid grid-cols-7">
+            {Array.from({ length: monthLeadingBlanks(cursor) }).map((_, i) => (
+              <div key={`e${i}`} className="min-h-[86px] border-b border-e border-line bg-surface-2/40" />
+            ))}
+            {monthList.map((d) => {
+              const list = byDate.get(d) ?? []
+              const isToday = d === today
+              return (
+                <div
+                  key={d}
+                  className={`min-h-[86px] border-b border-e border-line p-1 ${
+                    isToday ? 'bg-[color:var(--b-accent-soft)]' : ''
+                  }`}
+                >
+                  <div
+                    className="mb-1 text-[11px] tabular-nums text-muted"
+                    style={isToday ? { color: 'var(--b-accent)', fontWeight: 700 } : undefined}
+                  >
+                    {faDigits(Number(d.split('-')[2]))}
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    {list.slice(0, 3).map(chip)}
+                    {list.length > 3 && (
+                      <span className="text-[10px] text-faint">+{faDigits(list.length - 3)} مورد دیگر</span>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

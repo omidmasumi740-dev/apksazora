@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { db, defaultFundId, type Worker, type Attendance, type Payment, type DayLog, type Stage } from '../db/schema'
+import { db, defaultFundId, type Worker, type Attendance, type Payment, type DayLog, type Stage, type Project } from '../db/schema'
 import {
   FA_MONTHS,
   addDays,
@@ -660,7 +660,8 @@ function DayLogList({ date }: { date: string }) {
     [date],
     [] as DayLog[],
   )
-  const projects = useLiveQuery(() => db.projects.orderBy('createdAt').toArray(), [], [] as { id?: number; name: string }[])
+  const projects = useLiveQuery(() => db.projects.orderBy('createdAt').toArray(), [], [] as Project[])
+  const openProjects = projects.filter((p) => p.status !== 'done' || p.id === projectId)
   const stages = useLiveQuery(
     () => (projectId ? db.stages.where('projectId').equals(projectId).toArray() : Promise.resolve([] as Stage[])),
     [projectId],
@@ -705,7 +706,7 @@ function DayLogList({ date }: { date: string }) {
       <form onSubmit={add} className="flex flex-col gap-2">
         <select className="field !py-1.5 !text-[12.5px]" value={projectId} onChange={(e) => { setProjectId(Number(e.target.value)); setStageId(0) }}>
           <option value={0}>بدون پروژه</option>
-          {projects.map((p) => (
+          {openProjects.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
             </option>
@@ -1256,8 +1257,9 @@ function AddWorkerButton() {
   const [phone, setPhone] = useState('')
   const [isSelf, setIsSelf] = useState(false)
   const [photo, setPhoto] = useState<string | undefined>(undefined)
-  const projects = useLiveQuery(() => db.projects.toArray(), [], [])
+  const allProjects = useLiveQuery(() => db.projects.toArray(), [], [] as Project[])
   const [projectId, setProjectId] = useState<number | ''>('')
+  const projects = allProjects.filter((p) => p.status !== 'done' || p.id === projectId)
 
   async function onPhoto(e: ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0]
@@ -1421,7 +1423,7 @@ function AddWorkerButton() {
 function WorkerManager() {
   const { t } = useTranslation()
   const workers = useLiveQuery(() => db.workers.toArray(), [], [] as Worker[])
-  const projects = useLiveQuery(() => db.projects.orderBy('createdAt').toArray(), [], [] as { id?: number; name: string }[])
+  const allProjects = useLiveQuery(() => db.projects.orderBy('createdAt').toArray(), [], [] as Project[])
   const [open, setOpen] = useState(false)
   const [showInactive, setShowInactive] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
@@ -1432,6 +1434,7 @@ function WorkerManager() {
   const [fProject, setFProject] = useState<number | ''>('')
   const [fActive, setFActive] = useState(true)
   const [fPhoto, setFPhoto] = useState<string | undefined>(undefined)
+  const projects = allProjects.filter((p) => p.status !== 'done' || p.id === fProject)
 
   if (!workers || workers.length === 0) return null
 
@@ -1830,7 +1833,7 @@ function WorkerDetailModal({ workerId, onClose }: { workerId: number; onClose: (
     [workerId],
     [] as Payment[],
   )
-  const projects = useLiveQuery(() => db.projects.toArray(), [], [] as { id?: number; name: string }[])
+  const projects = useLiveQuery(() => db.projects.toArray(), [], [] as Project[])
 
   const totalHours = attendances.reduce((s, a) => s + a.hours, 0)
   const days = attendances.length

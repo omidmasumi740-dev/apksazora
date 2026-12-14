@@ -248,7 +248,7 @@ function TaskForm({ formId, onSaved }: { formId: string; onSaved: () => void }) 
         <Label>{t('quickAdd.projectOptional')}</Label>
         <select className="field text-[16px]" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
           <option value="">{t('quickAdd.noProject')}</option>
-          {projects.map((p) => (
+          {projects.filter((p) => p.status !== 'done').map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
             </option>
@@ -497,7 +497,7 @@ function LogForm({ formId, onSaved }: { formId: string; onSaved: () => void }) {
           onChange={(e) => setProjectId(Number(e.target.value))}
         >
           <option value={0}>{t('quickAdd.noProject')}</option>
-          {projects.map((p) => (
+          {projects.filter((p) => p.status !== 'done').map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
             </option>
